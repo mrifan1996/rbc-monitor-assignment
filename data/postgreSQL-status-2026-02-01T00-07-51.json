@@ -1,0 +1,5 @@
+{
+    "service_name": "postgreSQL",
+    "service_status": "UP",
+    "host_name": "host1"
+}

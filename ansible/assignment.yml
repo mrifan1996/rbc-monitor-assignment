@@ -1,0 +1,58 @@
+---
+- name: RBCAPP1 Monitoring
+  hosts: rbcapp
+  gather_facts: yes
+  become: false
+
+  vars:
+    alert_email: "admin@example.com"
+    api_url: "http://127.0.0.1:5000"
+    # Mock service statuses for testing
+    service_statuses:
+      host1:
+        httpd: "DOWN"
+      host2:
+        rabbitMQ: "UP"
+      host3:
+        postgreSQL: "UP"
+
+  tasks:
+
+  - name: Verify and install httpd (example)
+    when: action == "verify_install"
+    debug:
+      msg: "Would check and install httpd on {{ inventory_hostname }}"
+
+  - name: Check disk usage
+    when: action == "check-disk"
+    debug:
+      msg: "Disk usage for {{ inventory_hostname }} is {{ 80 + (ansible_host|length) }}%"  # Mock values
+    register: disk_usage
+
+  - name: Send email alert if disk > 80%
+    when: action == "check-disk" and (disk_usage.msg.split()[-1] | int) > 80
+    debug:
+      msg: "Would send email alert to {{ alert_email }} for {{ inventory_hostname }}"
+
+  - name: Get overall application status
+    when: action == "check-status"
+    uri:
+      url: "{{ api_url }}/healthcheck"
+      method: GET
+      return_content: yes
+    register: app_status
+
+  - name: Show application status
+    when: action == "check-status"
+    debug:
+      msg: "RBCAPP1 status: {{ app_status.json.application_status }}"
+
+  - name: Get specific service status
+    when: action == "check-status"
+    debug:
+      msg: >
+        {% for host, services in service_statuses.items() %}
+          {% for service, status in services.items() %}
+            {{ host }}: {{ service }} -> {{ status }}
+          {% endfor %}
+        {% endfor %}
